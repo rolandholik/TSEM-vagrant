@@ -4,9 +4,15 @@ Vagrant.configure("2") do |config|
   config.vm.box = "ubuntu/jammy64"
   config.vm.hostname = "deCervantes"
   config.vm.box_check_update = false
+  
+  unless Vagrant.has_plugin?("vagrant-disksize")
+    raise "vagrant-disksize plugin is not installed. Run: vagrant plugin install vagrant-disksize"
+  end
+  config.disksize.size = '80GB'
+  
   config.vm.provider "virtualbox" do |vb|
-    vb.name = "TSEM-6.12_vagrant"
-    vb.memory = "4096"
+    vb.name = "TSEM-6.12_vagrant-full"
+    vb.memory = "8192"
     max_cpus = `nproc`.to_i - 2
     vb.cpus = max_cpus > 0 ? max_cpus : 1
   end
@@ -21,18 +27,57 @@ Vagrant.configure("2") do |config|
 
     cd "${ROOTDIR}"
     # Clone repositories
-    git clone --depth=1 --branch TSEM-6.12 https://github.com/rolandholik/TSEM.git
-    git clone --recurse-submodules https://github.com/rolandholik/Quixote.git
+    git clone --depth=1 --branch TSEM-6.12 https://github.com/Quixote-Project/TSEM.git
+    git clone --recurse-submodules https://github.com/Quixote-Project/Quixote.git
     
     # Fix Quixote submodule URL
     cd Quixote
     sed -i 's#url = git@github.com:Quixote-Project/HurdLib.git#url = https://github.com/Quixote-Project/HurdLib.git#g' .git/config
     git pull --recurse-submodules
     
+    # Configure and build kernel
     cd "${ROOTDIR}/TSEM"
+    rm -f .config
+    cp /boot/config-$(uname -r) .config
+    yes "" | make olddefconfig
+    
+    # Kernel configuration
+    scripts/config --disable SYSTEM_TRUSTED_KEYS
+    scripts/config --disable SYSTEM_REVOCATION_KEYS
+    scripts/config --disable SYSTEM_TRUSTED_KEYRING
+    scripts/config --disable SYSTEM_REVOCATION_LIST
+    scripts/config --set-str SYSTEM_TRUSTED_KEYS ""
+    scripts/config --set-str SYSTEM_REVOCATION_KEYS ""
+    scripts/config --set-str LOCALVERSION "-tsem"
+    
+    # Disable SELinux
+    scripts/config --disable SECURITY_SELINUX
+    scripts/config --disable SECURITY_SELINUX_BOOTPARAM
+    scripts/config --disable SECURITY_SELINUX_DEVELOP
+    
+    # Enable TSEM
+    scripts/config --enable SECURITY_TSEM
+    
+    # Update LSM list
+    echo "=== Current LSM config ==="
+    grep "CONFIG_LSM=" .config || echo "No CONFIG_LSM found"
+    
+    # Extract current LSMs and prepend tsem
+    CURRENT_LSM=$(grep '^CONFIG_LSM=' .config | cut -d'"' -f2)
+    echo "Current LSM: ${CURRENT_LSM}"
+    NEW_LSM="tsem,${CURRENT_LSM}"
+    echo "New LSM: ${NEW_LSM}"
+    scripts/config --set-str LSM "${NEW_LSM}"
+    
+    yes "" | make olddefconfig
+    
+    echo "=== Final LSM Configuration ==="
+    grep "CONFIG_LSM=" .config
+    echo "================================"
+    
     # Build kernel
     make -j"$(nproc)" 2>&1 | tee /tmp/kernel-build.log
-
+    
     # Get new kernel version before installation
     KVER=$(make kernelrelease)
     echo "New kernel version: ${KVER}"
