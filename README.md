@@ -2,13 +2,12 @@
 
 This is repository contains Vagrantfile which automatically deploys a headless
 Ubuntu 22.04 virtual machine in VirtualBox with TSEM enabled kernel:
-https://github.com/Quixote-Project/TSEM/tree/TSEM-6.12 and corresponding Quixote
-utilities: https://github.com/Quixote-Project/Quixote installed.
+https://github.com/rolandholik/Quixote.git and corresponding Quixote utilities:
+https://github.com/rolandholik/Quixote.git installed.
 
 This branch composes config from default Ubuntu 22.04 config. Therefore the
 compilation takes more time. The bulkier config potentially enables broader
-experiments and more overall flexibility. This branch is totally independent of
-my forked TSEM/Quixote repositories.
+experiments and more overall flexibility.
 
 Main downside of this approach is that, the compilation takes significantly more
 time, requires more disk space and vagrant-disksize plugin to resize the disk of

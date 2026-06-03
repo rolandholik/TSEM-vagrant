@@ -27,8 +27,8 @@ Vagrant.configure("2") do |config|
 
     cd "${ROOTDIR}"
     # Clone repositories
-    git clone --depth=1 --branch TSEM-6.12 https://github.com/Quixote-Project/TSEM.git
-    git clone --recurse-submodules https://github.com/Quixote-Project/Quixote.git
+    git clone --depth=1 --branch TSEM-6.12 https://github.com/rolandholik/TSEM.git
+    git clone --recurse-submodules https://github.com/rolandholik/Quixote.git
     
     # Fix Quixote submodule URL
     cd Quixote
