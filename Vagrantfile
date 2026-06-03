@@ -26,7 +26,7 @@ Vagrant.configure("2") do |config|
     
     # Fix Quixote submodule URL
     cd Quixote
-    sed -i 's#url = git@github.com:Quixote-Project/HurdLib.git#url = https://github.com/Quixote-Project/HurdLib.git#g' .git/config
+    sed -i 's#url = git@github.com:Quixote-Project/HurdLib.git#url = https://github.com/rolandholik/HurdLib.git#g' .git/config
     git pull --recurse-submodules
     
     cd "${ROOTDIR}/TSEM"
